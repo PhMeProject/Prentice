@@ -95,12 +95,7 @@ export default function Nav() {
               <Link href="/funds/new" className="text-gray-600 hover:text-gray-900">
                 New Fund
               </Link>
-              {username && (
-                <Link href={`/u/${username}`} className="text-gray-600 hover:text-gray-900">
-                  My Portfolio
-                </Link>
-              )}
-              <span className="text-gray-400">
+<span className="text-gray-400">
                 {(user.user_metadata?.display_name as string) || user.email}
               </span>
               <SettingsMenu onSignOut={signOut} />

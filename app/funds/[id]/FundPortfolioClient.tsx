@@ -7,6 +7,7 @@ import { formatDistance, computeMoic, type DilutionEvent } from '@/lib/utils'
 interface Company {
   id: string
   name: string
+  canonical_domain: string | null
   website_url: string | null
   last_known_valuation: number | null
 }
@@ -18,6 +19,46 @@ interface Investment {
   note: string | null
   created_at: string
   companies: Company | null
+}
+
+const BG_COLORS = [
+  '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
+  '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#06b6d4',
+]
+
+function nameToColor(name: string): string {
+  let hash = 0
+  for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffffff
+  return BG_COLORS[Math.abs(hash) % BG_COLORS.length]
+}
+
+function CompanyAvatar({ company }: { company: Company }) {
+  const [failed, setFailed] = useState(false)
+  const initials = company.name.slice(0, 2).toUpperCase()
+  const bg = nameToColor(company.name)
+
+  if (failed || !company.canonical_domain) {
+    return (
+      <div
+        className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0"
+        style={{ backgroundColor: bg }}
+      >
+        {initials}
+      </div>
+    )
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${company.canonical_domain}&sz=64`}
+      alt={company.name}
+      width={40}
+      height={40}
+      className="w-10 h-10 rounded-full object-contain bg-gray-50 shrink-0"
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 const ROUND_TYPES = ['YC', 'Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D+', 'Acquisition', 'IPO', 'Custom']
@@ -159,18 +200,21 @@ function InvestmentRow({ inv, dilutionEvents }: { inv: Investment; dilutionEvent
       )}
       <div className="bg-white border border-gray-200 rounded-lg p-4">
         <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="font-medium text-gray-900">
-              {company?.website_url ? (
-                <a href={company.website_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                  {company?.name}
-                </a>
-              ) : (
-                company?.name
-              )}
+          <div className="flex items-center gap-3 min-w-0">
+            {company && <CompanyAvatar company={company} />}
+            <div className="min-w-0">
+              <div className="font-medium text-gray-900">
+                {company?.website_url ? (
+                  <a href={company.website_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    {company?.name}
+                  </a>
+                ) : (
+                  company?.name
+                )}
+              </div>
+              {inv.note && <p className="text-sm text-gray-500 mt-0.5">{inv.note}</p>}
+              <p className="text-xs text-gray-400 mt-1" suppressHydrationWarning>{formatDistance(inv.created_at)}</p>
             </div>
-            {inv.note && <p className="text-sm text-gray-500 mt-0.5">{inv.note}</p>}
-            <p className="text-xs text-gray-400 mt-1" suppressHydrationWarning>{formatDistance(inv.created_at)}</p>
           </div>
           <div className="text-right shrink-0">
             <div className="text-sm font-medium text-gray-900">${inv.amount.toLocaleString()}</div>

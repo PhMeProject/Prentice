@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import FundPortfolioClient from './FundPortfolioClient'
+import ShareButton from './ShareButton'
 import { computeMoic, formatCurrency, type DilutionEvent } from '@/lib/utils'
 
 export const revalidate = 0
@@ -20,7 +21,7 @@ export default async function FundPage({ params }: { params: Promise<{ id: strin
 
   const { data: investments } = await supabase
     .from('investments')
-    .select('id, amount, valuation_at_investment, note, created_at, companies(id, name, website_url, last_known_valuation)')
+    .select('id, amount, valuation_at_investment, note, created_at, companies(id, name, canonical_domain, website_url, last_known_valuation)')
     .eq('fund_id', id)
     .order('created_at', { ascending: false })
 
@@ -55,12 +56,6 @@ export default async function FundPage({ params }: { params: Promise<{ id: strin
   const { data: { user } } = await supabase.auth.getUser()
   const isOwner = user?.id === fund.user_id
 
-  const { data: ownerProfile } = await supabase
-    .from('profiles')
-    .select('username')
-    .eq('id', fund.user_id)
-    .single()
-
   return (
     <div>
       <div className="flex items-start justify-between gap-4 mb-6">
@@ -76,11 +71,7 @@ export default async function FundPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          {ownerProfile?.username && (
-            <Link href={`/u/${ownerProfile.username}`} className="text-sm text-gray-500 hover:text-gray-900">
-              View public portfolio →
-            </Link>
-          )}
+          <ShareButton />
           {isOwner && (
             <Link href={`/funds/${id}/invest`} className="btn-primary">
               Add investment
@@ -135,7 +126,7 @@ interface Investment {
   valuation_at_investment: number | null
   note: string | null
   created_at: string
-  companies: { id: string; name: string; website_url: string | null; last_known_valuation: number | null } | null
+  companies: { id: string; name: string; canonical_domain: string | null; website_url: string | null; last_known_valuation: number | null } | null
 }
 
 function Tag({ children }: { children: React.ReactNode }) {
